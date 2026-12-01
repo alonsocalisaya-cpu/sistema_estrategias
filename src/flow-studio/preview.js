@@ -1,4 +1,4 @@
-import { connectionPath } from './model.js';
+import { connectionRoutes } from './crossings.js';
 import { shapeParts, isContainer } from './shapes.js';
 import { diagramBounds } from './routing.js';
 
@@ -51,9 +51,9 @@ export function renderPreview(container, model, fit = false) {
     group.append(element('text', { x: horizontal ? 52 : 16, y: horizontal ? node.h / 2 : 26, 'text-anchor': horizontal ? 'middle' : 'start', ...(horizontal ? { transform: `rotate(-90 52 ${node.h / 2})` } : {}), class: 'studio-preview-label' }, node.text));
     svg.append(group);
   }
-  const nodes = new Map(model.nodes.map(node => [node.id, node]));
+  const routes = connectionRoutes(model);
   for (const edge of model.edges) {
-    const route = connectionPath(edge, nodes.get(edge.from), nodes.get(edge.to));
+    const route = routes.get(edge.id);
     const line = element('path', { d: route.d, class: 'studio-preview-edge' });
     line.style.stroke = edge.color || '#7d8d9a'; line.style.strokeWidth = edge.width || 1.7; line.style.strokeDasharray = edge.dashed ? '8 5' : 'none';
     line.style.markerStart = ['start', 'both'].includes(edge.arrows) ? 'url(#studio-preview-arrow)' : 'none';

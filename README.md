@@ -4,6 +4,10 @@ El dashboard actual muestra el flujograma a la izquierda y el cronograma a la de
 
 ## Flujo Studio integrado
 
+El espacio de edición incluye biblioteca por categorías plegables, estilos rápidos, minimapa y paneles que puedes ocultar. La barra Organizar permite alinear, distribuir e igualar tamaños. También puedes agrupar/desagrupar figuras y cambiar su orden visual. Copiar y pegar funcionan dentro del editor con Ctrl+C / Ctrl+V; Ctrl+G agrupa y Ctrl+Mayús+G desagrupa. Las flechas del teclado mueven la selección un píxel, o diez con Mayús. La cuadrícula y el ajuste se pueden desactivar.
+
+Los grupos se conservan en JSON. `arrangement.js` contiene las operaciones de alineación y copia; `editor/commands.js` gestiona acciones e historial; `editor/workspace.js` la barra y el navegador; `editor/editor.css` centraliza los estilos. Verificación: `node tests/editor-arrangement.test.mjs`.
+
 El botón **Editar en Flujo Studio** abre el editor original en una ventana del dashboard. Permite crear y mover figuras, conectar desde los bordes o con el modo Conectar, editar texto con doble clic, cambiar tamaños, seleccionar varias figuras, alinear, deshacer/rehacer, validar decisiones e importar/exportar JSON o SVG. La vista de consulta del dashboard es estática y no selecciona actividades.
 
 La implementación está en `src/flow-studio/`: `editor/` conserva el editor reutilizado; `model.js` valida el modelo y define la plantilla y las rutas; `preview.js` dibuja la vista de consulta; `integration.js` comunica ambos documentos mediante mensajes con comprobación de origen y ventana emisora. `editor/bridge.js` mantiene las rutas compartidas y notifica cambios. Los atajos del editor quedan aislados dentro de su documento.
@@ -11,6 +15,14 @@ La implementación está en `src/flow-studio/`: `editor/` conserva el editor reu
 Se propone una plantilla con las actividades de las tres áreas y validaciones ilustrativas Sí/No. El diagrama se guarda automáticamente en la clave local `orbita-flow-studio-v1`, separada del editor anterior y de las actividades del cronograma. Su edición no reprograma actividades ni modifica entregables. Puedes importar un JSON del Flujo Studio anterior desde **Abrir**. Para comprobar modelos y conexiones: `node tests/flow-studio.test.mjs`.
 
 ### Conectores, carriles y biblioteca ampliada
+
+Los extremos blancos se pueden arrastrar hasta un punto concreto del borde: se guarda un anclaje proporcional que se mantiene al mover o redimensionar la figura. Hay doce puntos visibles de salida y una previsualización del anclaje de llegada. El inspector permite elegir lado y porcentaje dentro del lado. El modo Conectar también conserva el lugar elegido con cada clic.
+
+El texto de las conexiones se puede arrastrar libremente, situar por porcentaje de recorrido y desplazar en X/Y. **Centrar texto** restablece su posición sin borrar la ruta. La posición sobre las curvas se calcula sobre su geometría. Los cruces entre segmentos rectos muestran un puente en una de las flechas; los extremos compartidos no generan puentes. Esto se conserva en la vista del dashboard y SVG. Los cruces con curvas no generan puentes.
+
+`curves.js` calcula curvas y muestras para etiquetas; `crossings.js` dibuja puentes sin modificar el modelo. Pruebas de anclajes, persistencia, validación, etiquetas y cruces: `node tests/connector-interaction.test.mjs`.
+
+Los codos calculados automáticamente no se convierten en puntos manuales al arrastrar. Una conexión automática muestra un único control morado para empezar a ajustar su recorrido; después se muestran únicamente sus puntos manuales. Mover extremos o etiquetas no añade controles. `waypoints.js` separa esos controles de la geometría derivada y elimina puntos repetidos o colineales redundantes, conservando los giros y retrocesos. La opción **Añadir punto de ajuste** permite agregar otro punto de forma explícita. Regresión: `node tests/waypoints.test.mjs`.
 
 - Las flechas admiten ángulos rectos, líneas libres y curvas. Al seleccionar una conexión aparecen puntos morados para modificar su recorrido y extremos blancos para reconectar. El inspector permite añadir/quitar puntos, ajustar coordenadas X/Y, elegir puertos de entrada/salida, mover etiquetas, cambiar color, grosor, trazo y puntas. Restablecer recorrido recupera la ruta automática.
 - La biblioteca tiene 17 elementos, incluidos subprocesos, preparación, operación manual, espera, entrada/salida, conectores, anotaciones, varios documentos, carriles horizontales/verticales y secciones. Se pueden buscar figuras y cambiar el tipo desde el inspector.

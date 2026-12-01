@@ -4,6 +4,7 @@ import { diagramBounds } from '../routing.js';
 import { installPalette } from './palette.js';
 import { decorateContainers, assignContainers, addAreaLanes, installContainerMovement, contains } from './containers.js';
 import { decorateConnections, installConnectorGestures, connectionProperties } from './connectors.js';
+import { installWorkspace, updateWorkspace } from './workspace.js';
 
 check = validateModel;
 installPalette();
@@ -48,6 +49,7 @@ draw = function () {
   }
   [...$('#nodes').children].filter(group => isContainer(model.nodes.find(node => node.id === group.dataset.nodeId))).forEach(group => background.append(group));
   updatePicker();
+  updateWorkspace();
 };
 
 const baseProperties = properties;
@@ -153,4 +155,5 @@ $('#export').onclick = () => {
   toast('SVG exportado con carriles, estilos y recorrido de los conectores.');
 };
 
+installWorkspace();
 render();

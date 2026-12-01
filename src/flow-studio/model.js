@@ -15,6 +15,8 @@ export function validateModel(model) {
   for (const edge of model.edges) {
     if (typeof edge.id !== 'string' || edgeIds.has(edge.id) || !ids.has(edge.from) || !ids.has(edge.to) || typeof edge.text !== 'string') throw new Error('El flujograma contiene una conexión no válida.');
     if ([edge.fromPort, edge.toPort].some(port => port !== undefined && !PORTS.includes(port))) throw new Error('Punto de conexión no válido.');
+    for (const anchor of [edge.fromAnchor, edge.toAnchor]) if (anchor !== undefined && (!anchor || ![anchor.x, anchor.y].every(value => Number.isFinite(value) && value >= 0 && value <= 1) || ![anchor.x, anchor.y].some(value => value === 0 || value === 1))) throw new Error('Anclaje de conexión no válido.');
+    if (edge.labelPosition !== undefined && (!Number.isFinite(edge.labelPosition) || edge.labelPosition < 0 || edge.labelPosition > 1)) throw new Error('Posición de texto no válida.');
     if (edge.routing !== undefined && !ROUTING_STYLES.includes(edge.routing)) throw new Error('Tipo de conector no válido.');
     if (edge.waypoints !== undefined && (!Array.isArray(edge.waypoints) || edge.waypoints.length > 100 || edge.waypoints.some(point => !point || !Number.isFinite(point.x) || !Number.isFinite(point.y) || Math.abs(point.x) > 1e7 || Math.abs(point.y) > 1e7))) throw new Error('Puntos de ajuste no válidos.');
     if (edge.color !== undefined && !/^#[0-9a-f]{6}$/i.test(edge.color)) throw new Error('Color de conector no válido.');

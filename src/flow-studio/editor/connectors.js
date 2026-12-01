@@ -1,5 +1,7 @@
-import { connectionPath, nearestPort, portPosition } from '../routing.js';
+import { connectionRoutes } from '../crossings.js';
+import { connectionPath, anchorAt, anchorPosition } from '../routing.js';
 import { isContainer } from '../shapes.js';
+import { bendControls, moveBend, simplifyPolyline } from '../waypoints.js';
 
 let linkPort;
 const routeFor = edge => connectionPath(edge, model.nodes.find(node => node.id === edge.from), model.nodes.find(node => node.id === edge.to));
@@ -7,10 +9,6 @@ const nodeHit = (point, except) => [...model.nodes].reverse().find(node => !isCo
 
 function startHandle(event, kind, edge, index) {
   event.preventDefault(); event.stopPropagation(); hideMenu(); snapshot();
-  if (kind === 'edge-bend') {
-    const points = routeFor(edge).points.slice(1, -1);
-    edge.waypoints = structuredClone(points);
-  }
   gesture = { kind, id: edge.id, index, start: position(event), original: structuredClone(edge) };
   capture(event);
 }
@@ -19,6 +17,7 @@ export function decorateConnections() {
   $('#arrow path').setAttribute('fill', 'context-stroke');
   $('#arrow').setAttribute('orient', 'auto-start-reverse');
   const layer = $('#interaction-layer');
+  const routes = connectionRoutes(model);
   for (const [index, group] of [...$('#edges').children].entries()) {
     const edge = model.edges[index], route = routeFor(edge);
     group.dataset.edgeId = edge.id;
@@ -27,13 +26,15 @@ export function decorateConnections() {
     group.setAttribute('aria-label', `Conexión de ${source.text.replace(/\s+/g, ' ')} a ${destination.text.replace(/\s+/g, ' ')}`);
     group.onkeydown = event => { if (['Enter', ' '].includes(event.key)) { event.preventDefault(); event.stopPropagation(); selectOne(edge.id); render(); } };
     const line = group.querySelector('.line');
+    line.setAttribute('d', routes.get(edge.id).d);
     line.style.stroke = edge.color || '#71877f'; line.style.strokeWidth = edge.width || 1.8;
     line.style.strokeDasharray = edge.dashed ? '8 5' : 'none';
     line.style.markerStart = ['start', 'both'].includes(edge.arrows) ? 'url(#arrow)' : 'none';
     line.style.markerEnd = edge.arrows === 'none' || edge.arrows === 'start' ? 'none' : 'url(#arrow)';
     const label = group.querySelector('text');
     label.style.pointerEvents = 'auto'; label.style.cursor = 'move';
-    label.onpointerdown = event => startHandle(event, 'edge-label', edge);
+    label.onpointerdown = event => { selectOne(edge.id); startHandle(event, 'edge-label', edge); };
+    label.style.paintOrder = 'stroke'; label.style.stroke = '#ffffff'; label.style.strokeWidth = '4px'; label.style.strokeLinejoin = 'round';
     if (edge.id !== selected || !layer) continue;
     const handle = (point, kind, i, endpoint = false) => {
       const circle = el('circle', { cx: point.x, cy: point.y, r: (endpoint ? 6 : 5) / zoom, class: 'connector-handle editor-ui', 'data-handle': kind, 'data-handle-index': i, fill: endpoint ? '#fff' : '#8c79b7', stroke: '#8069ad', 'stroke-width': 1.4 / zoom });
@@ -41,47 +42,68 @@ export function decorateConnections() {
       circle.onpointerdown = event => startHandle(event, kind, edge, i);
       layer.append(circle);
     };
-    route.points.slice(1, -1).forEach((point, i) => handle(point, 'edge-bend', i));
-    if (!edge.waypoints?.length && route.points.length === 2) handle({ x: (route.start.x + route.end.x) / 2, y: (route.start.y + route.end.y) / 2 }, 'edge-new-bend', 0);
+    bendControls(edge, route).forEach(({ point, kind, index }) => handle(point, kind, index));
     handle(route.start, 'edge-endpoint', 'from', true); handle(route.end, 'edge-endpoint', 'to', true);
   }
   if (gesture?.kind === 'edge-endpoint' && gesture.point) layer?.append(el('circle', { cx: gesture.point.x, cy: gesture.point.y, r: 8 / zoom, fill: '#a895d355', stroke: '#8f77bc', class: 'editor-ui' }));
   for (const group of $('#nodes').children) {
     const node = model.nodes.find(node => node.id === group.dataset.nodeId);
     if (!node || isContainer(node)) continue;
-    const sides = ['top', 'right', 'bottom', 'left'];
-    [...group.querySelectorAll('.connection-port')].forEach((port, index) => {
-      const original = port.onpointerdown;
-      port.onpointerdown = event => { original(event); if (gesture?.kind === 'link') gesture.fromPort = sides[index]; };
-    });
+    // Twelve visible fixed anchors, plus continuous placement on any perimeter point.
+    const controls = group.querySelector('.node-controls');
+    if (!controls) continue;
+    controls.querySelectorAll('.connection-port').forEach(port => port.remove());
+    for (const side of ['top','right','bottom','left']) for (const fraction of [.25,.5,.75]) {
+      const anchor = { x: side === 'left' ? 0 : side === 'right' ? 1 : fraction, y: side === 'top' ? 0 : side === 'bottom' ? 1 : fraction };
+      const port = el('circle', { cx: anchor.x*node.w, cy: anchor.y*node.h, r: 4/zoom, class: 'connection-port', 'aria-label': 'Conectar desde '+side+' '+Math.round(fraction*100)+'%' });
+      port.onpointerdown = event => { event.preventDefault(); event.stopPropagation(); hideMenu(); selectOne(node.id); gesture={kind:'link',from:node.id,fromPort:side,fromAnchor:anchor,start:anchorPosition(node,anchor),point:position(event)}; capture(event); draw(); };
+      controls.append(port);
+    }
   }
 }
 
 export function installConnectorGestures() {
+  const originalDown = nodeDown;
+  let clickOrigin = null;
+  nodeDown = function(event, node) {
+    if (mode === 'connect') {
+      const anchor = anchorAt(node, position(event));
+      if (!source) clickOrigin = {from:anchor.side,fromAnchor:{x:anchor.x,y:anchor.y}};
+      else linkPort = {...clickOrigin,to:anchor.side,toAnchor:{x:anchor.x,y:anchor.y}};
+      originalDown(event,node); linkPort = null; return;
+    }
+    originalDown(event,node);
+  };
   const originalMove = $('#canvas').onpointermove, originalUp = $('#canvas').onpointerup, originalLink = makeLink;
   makeLink = function (from, to) {
     const edge = originalLink(from, to);
-    if (linkPort) { edge.fromPort = linkPort.from; edge.toPort = linkPort.to; }
+    if (linkPort) { edge.fromPort = linkPort.from; edge.toPort = linkPort.to; edge.fromAnchor = linkPort.fromAnchor; edge.toAnchor = linkPort.toAnchor; }
     return edge;
   };
   $('#canvas').onpointermove = event => {
-    if (!gesture?.kind.startsWith('edge-')) { originalMove(event); return; }
+    if (!gesture?.kind.startsWith('edge-')) { originalMove(event); showTarget(position(event)); return; }
     const edge = model.edges.find(item => item.id === gesture.id), point = position(event);
     if (!edge) return;
-    if (gesture.kind === 'edge-bend') edge.waypoints[gesture.index] = { x: Math.round(point.x / 6) * 6, y: Math.round(point.y / 6) * 6 };
-    if (gesture.kind === 'edge-new-bend') edge.waypoints = [{ x: point.x, y: point.y }];
+    if (gesture.kind === 'edge-bend' || gesture.kind === 'edge-new-bend') {
+      if (!gesture.moved && Math.hypot(point.x-gesture.start.x, point.y-gesture.start.y) < 3/zoom) return;
+      gesture.moved = true;
+      moveBend(edge, gesture.index, { x: snapValue(point.x, 6), y: snapValue(point.y, 6) }, gesture.kind === 'edge-new-bend');
+    }
     if (gesture.kind === 'edge-label') edge.labelOffset = { x: (gesture.original.labelOffset?.x || 0) + point.x - gesture.start.x, y: (gesture.original.labelOffset?.y || 0) + point.y - gesture.start.y };
     if (gesture.kind === 'edge-endpoint') gesture.point = point;
-    draw();
+    draw(); showTarget(point);
   };
   $('#canvas').onpointerup = event => {
     if (gesture?.kind.startsWith('edge-')) {
       const edge = model.edges.find(item => item.id === gesture.id);
+      if (edge && ['edge-bend', 'edge-new-bend'].includes(gesture.kind) && edge.routing !== 'curve' && edge.waypoints) edge.waypoints = simplifyPolyline(edge.waypoints);
       if (gesture.kind === 'edge-endpoint') {
         const point = position(event), target = nodeHit(point);
         if (target && target.id !== edge[gesture.index === 'from' ? 'to' : 'from']) {
           edge[gesture.index] = target.id;
-          edge[gesture.index === 'from' ? 'fromPort' : 'toPort'] = nearestPort(target, point);
+          const anchor = anchorAt(target, point);
+          edge[gesture.index === 'from' ? 'fromPort' : 'toPort'] = anchor.side;
+          edge[gesture.index === 'from' ? 'fromAnchor' : 'toAnchor'] = { x: anchor.x, y: anchor.y };
         }
       }
       gesture = null;
@@ -90,7 +112,8 @@ export function installConnectorGestures() {
     }
     if (gesture?.kind === 'link') {
       const point = position(event), target = nodeHit(point, gesture.from);
-      linkPort = { from: gesture.fromPort, to: target ? nearestPort(target, point) : undefined };
+      const anchor = target ? anchorAt(target,point) : null;
+      linkPort = { from: gesture.fromPort, fromAnchor: gesture.fromAnchor, to: anchor?.side, toAnchor: anchor ? {x:anchor.x,y:anchor.y} : undefined };
     }
     originalUp(event); linkPort = null;
   };
@@ -105,17 +128,34 @@ export function connectionProperties(edge, box) {
   };
   field('Tipo de conector', [['orthogonal', 'Ángulos rectos'], ['straight', 'Línea libre'], ['curve', 'Curva']], edge.routing || 'orthogonal', value => { edge.routing = value; });
   const ports = [['auto', 'Automático'], ['top', 'Arriba'], ['right', 'Derecha'], ['bottom', 'Abajo'], ['left', 'Izquierda']];
-  for (const [key, title] of [['fromPort', 'Salida de la figura'], ['toPort', 'Entrada a la figura']]) field(title, ports, edge[key] || 'auto', value => { if (value === 'auto') delete edge[key]; else edge[key] = value; });
+  for (const [key, title] of [['fromPort', 'Salida de la figura'], ['toPort', 'Entrada a la figura']]) field(title, ports, edge[key] || 'auto', value => { delete edge[key === 'fromPort' ? 'fromAnchor' : 'toAnchor']; if (value === 'auto') delete edge[key]; else edge[key] = value; });
   field('Puntas de flecha', [['end', 'Al final'], ['both', 'En ambos extremos'], ['start', 'Al inicio'], ['none', 'Sin puntas']], edge.arrows || 'end', value => { edge.arrows = value; });
   field('Trazo', [['solid', 'Continuo'], ['dashed', 'Discontinuo']], edge.dashed ? 'dashed' : 'solid', value => { edge.dashed = value === 'dashed'; });
   const color = document.createElement('input'); color.type = 'color'; color.value = edge.color || '#71877f'; color.setAttribute('aria-label', 'Color del conector');
   color.onchange = () => { snapshot(); edge.color = color.value; render(); }; const label = document.createElement('label'); label.textContent = 'Color del conector'; label.append(color); box.append(label);
   field('Grosor', [[ '1', 'Fino'], ['2', 'Normal'], ['3', 'Grueso'], ['5', 'Destacado']], String(edge.width || 2), value => { edge.width = Number(value); });
+  const numeric = (title, value, min, max, change) => {
+    const label = document.createElement('label'); label.textContent = title;
+    const input = document.createElement('input'); input.type='number'; input.step=1; input.min=min; input.max=max; input.value=value; input.setAttribute('aria-label',title);
+    input.onchange=()=>{ const value=Number(input.value); if (input.value === '' || !Number.isFinite(value) || value<min || value>max) { render(); return; } snapshot(); change(value); render(); }; label.append(input); box.append(label);
+  };
+  for (const [end,title] of [['from','Salida'],['to','Entrada']]) {
+    const node=model.nodes.find(node=>node.id===edge[end]);
+    const anchor=edge[end+'Anchor'] || anchorAt(node,routeFor(edge)[end === 'from' ? 'start' : 'end']);
+    const side=edge[end+'Port'] || anchor.side || anchorAt(node,anchorPosition(node,anchor)).side;
+    numeric(title+' en el lado (%)',Math.round((side === 'top' || side === 'bottom' ? anchor.x : anchor.y)*100),0,100,value=>{
+      edge[end+'Port']=side;
+      edge[end+'Anchor']={x:side==='left'?0:side==='right'?1:value/100,y:side==='top'?0:side==='bottom'?1:value/100};
+    });
+  }
+  numeric('Texto: posición sobre la línea (%)',Math.round((edge.labelPosition ?? .5)*100),0,100,value=>{edge.labelPosition=value/100;});
+  for (const axis of ['x','y']) numeric('Texto: desplazamiento '+axis.toUpperCase(),Math.round(edge.labelOffset?.[axis] || 0),-100000,100000,value=>{edge.labelOffset={x:edge.labelOffset?.x||0,y:edge.labelOffset?.y||0,[axis]:value};});
   const actions = document.createElement('div'); actions.className = 'connector-actions';
   const button = (text, action) => { const item = document.createElement('button'); item.textContent = text; item.onclick = () => { snapshot(); action(); render(); }; actions.append(item); };
   button('Añadir punto de ajuste', () => { const path = routeFor(edge); edge.waypoints = [...(edge.waypoints || []), { x: path.x, y: path.y + 50 }]; });
   button('Quitar último punto', () => { if (edge.waypoints?.length) edge.waypoints.pop(); });
-  button('Restablecer recorrido', () => { delete edge.waypoints; delete edge.labelOffset; });
+  button('Restablecer recorrido', () => { delete edge.waypoints; });
+  button('Centrar texto', () => { delete edge.labelOffset; delete edge.labelPosition; });
   const coordinates = document.createElement('div'); coordinates.className = 'waypoint-coordinates';
   (edge.waypoints || []).forEach((point, index) => {
     const row = document.createElement('div'); row.className = 'row';
@@ -137,6 +177,18 @@ export function connectionProperties(edge, box) {
     }
     coordinates.append(row);
   });
-  const help = document.createElement('p'); help.className = 'inspector-help'; help.textContent = 'Arrastra los puntos morados para cambiar el recorrido. Los extremos blancos permiten reconectar la flecha. Arrastra su etiqueta para colocarla.';
+  const help = document.createElement('p'); help.className = 'inspector-help'; help.textContent = 'Arrastra un extremo al punto exacto del borde que prefieras: queda fijado ahí. Los puntos morados ajustan la ruta. Arrastra el texto para colocarlo libremente o usa su porcentaje y desplazamiento.';
   box.append(actions, coordinates, help);
+}
+
+function showTarget(point) {
+  const layer=$('#interaction-layer'); layer?.querySelectorAll('.anchor-target').forEach(item=>item.remove());
+  if (!layer || !(gesture?.kind === 'link' || gesture?.kind === 'edge-endpoint')) return;
+  const target=nodeHit(point,gesture.kind==='link'?gesture.from:undefined); if (!target) return;
+  const anchor=anchorAt(target,point), position=anchorPosition(target,anchor);
+  for (const side of ['top','right','bottom','left']) for (const fraction of [.25,.5,.75]) {
+    const x=target.x+(side==='left'?0:side==='right'?target.w:target.w*fraction), y=target.y+(side==='top'?0:side==='bottom'?target.h:target.h*fraction);
+    layer.append(el('circle',{cx:x,cy:y,r:3/zoom,fill:'#fff',stroke:'#8c79b7','stroke-width':1/zoom,class:'anchor-target editor-ui'}));
+  }
+  layer.append(el('circle',{cx:position.x,cy:position.y,r:7/zoom,fill:'#8c79b7',stroke:'#fff','stroke-width':2/zoom,class:'anchor-target editor-ui'}));
 }

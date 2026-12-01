@@ -1,3 +1,5 @@
+let snapEnabled = true;
+function snapValue(value, step = 12) { return snapEnabled ? Math.round(value / step) * step : value; }
 const $=s=>document.querySelector(s),NS='http://www.w3.org/2000/svg';
 const types={"start":["Inicio / Fin","Básicas"],"process":["Proceso","Básicas"],"decision":["Decisión","Básicas"],"subprocess":["Subproceso","Básicas"],"preparation":["Preparación","Básicas"],"manual":["Operación manual","Básicas"],"delay":["Espera","Básicas"],"connector":["Conector circular","Básicas"],"offpage":["Conector fuera de página","Básicas"],"input":["Entrada / Salida","Datos y documentos"],"document":["Documento","Datos y documentos"],"multidocument":["Varios documentos","Datos y documentos"],"database":["Base de datos","Datos y documentos"],"note":["Anotación","Datos y documentos"],"laneHorizontal":["Carril horizontal","Áreas y secciones"],"laneVertical":["Carril vertical","Áreas y secciones"],"section":["Sección / Contenedor","Áreas y secciones"]};
 const colors=['#e5f0e5','#e7eff9','#fff2d8','#f3e9f6','#f9e7e2','#ffffff'];
