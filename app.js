@@ -14,11 +14,11 @@ const initial=[
 let tasks;try{tasks=JSON.parse(localStorage.getItem('orbita-tasks-v1'))||initial}catch{tasks=initial}
 tasks.forEach(t=>{if(![1,2,3].includes(Number(t.priority)))t.priority=t.status==='progress'?1:2});
 const areas=['Calidad','Digital','Marketing'], classes={Calidad:'quality',Digital:'digital',Marketing:'marketing'}, owners={Calidad:'María Rojas',Digital:'Diego López',Marketing:'Carla Vega'},months=['Dic','Ene','Feb','Mar','Abr','May','Jun','Jul'];
-let area='all',status='all',view='overview',sortAscending=false;const taskProgress=t=>t.status==='done'?100:t.status==='progress'?50:0;const $=s=>document.querySelector(s);const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const label=s=>({done:'Completado',progress:'En curso',pending:'Pendiente'}[s]);
+let area='all',status='all',view='overview',sortAscending=false;const taskProgress=t=>ScheduleElements.progress(t,tasks);const $=s=>document.querySelector(s);const safe=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const label=s=>({done:'Completado',progress:'En curso',pending:'Pendiente'}[s]);
 function persist(){localStorage.setItem('orbita-tasks-v1',JSON.stringify(tasks))}function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3000)}
 function laneLayout(list){const ends=[-1,-1],positions={};list.slice().sort((a,b)=>a.start-b.start).forEach((t,i)=>{let row=i%2;if(ends[row]>t.start){row=ends.findIndex(end=>end<=t.start);if(row<0)row=ends.length}ends[row]=t.start+t.duration;positions[t.id]=row});return {positions,height:Math.max(106,ends.length*38+27)}}
 function renderSummary() {
-  const filtered = tasks.filter(task => area === 'all' || task.area === area);
+  const filtered = tasks.filter(task => ScheduleElements.typeOf(task) !== 'phase' && (area === 'all' || task.area === area));
   const deliveries = filtered.filter(task => task.deliverable);
   const progress = Math.round(filtered.reduce((sum, task) => sum + taskProgress(task), 0) / (filtered.length || 1));
   $('#side-progress').textContent = progress + '%';
@@ -40,17 +40,9 @@ function setView(v) {
   if (v !== 'overview') document.getElementById(panelId).scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 document.querySelectorAll('[data-nav],[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.nav||b.dataset.view));$('#area').onchange=e=>{area=e.target.value;render()};document.querySelectorAll('[data-status]').forEach(button => button.onclick = () => { status = button.dataset.status; renderBacklog(); });
-document.querySelectorAll('dialog .close').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));function openActivity(delivery = false) {
-  const form = $('#activity-form');
-  form.reset();
-  if (area !== 'all') form.elements.area.value = area;
-  $('#activity-title').textContent = delivery ? 'Nuevo entregable' : 'Nueva actividad';
-  $('#create-activity').textContent = delivery ? 'Crear entregable' : 'Crear actividad';
-  $('#activity-deliverable').hidden = delivery;
-  $('#activity-dialog').showModal();
-}
-$('#new').onclick=()=>openActivity();$('#activity-form').onsubmit=e=>{e.preventDefault();const f=new FormData(e.target);const title=f.get('title').trim();if(!title){toast('Escribe un nombre.');return}const start=Number(f.get('start')),duration=Number(f.get('duration'));if(start+duration>8){toast('La actividad debe terminar como máximo en julio.');return}tasks.push({id:Date.now(),title,area:f.get('area'),status:f.get('status'),start,duration,priority:Number(f.get('priority')),deliverable:f.has('deliverable')});persist();render();$('#activity-dialog').close();e.target.reset();toast(f.has('deliverable')?'Entregable creado':'Actividad creada en el plan')};
-$('#export').onclick=()=>{const rows=[['Actividad','Área','Responsable','Inicio','Duración (meses)','Estado','Entregable'],...tasks.filter(t=>area==='all'||t.area===area).map(t=>[t.title,t.area,owners[t.area],months[Math.floor(t.start)],t.duration,label(t.status),t.deliverable?'Sí':'No'])];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const link=document.createElement('a');link.href=url;link.download='orbita-plan-estrategico.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Plan exportado')};$('#notification').onclick=()=>toast('Datos de ejemplo · Los cambios se guardan en este navegador.');render();
+document.querySelectorAll('dialog .close').forEach(b=>b.onclick=()=>b.closest('dialog').close());document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close()}));function openActivity(delivery=false){ScheduleEditor.open({delivery});}
+$("#new").onclick=()=>openActivity();
+$('#export').onclick=()=>{const rows=[['Elemento','Tipo','Área','Responsable','Inicio','Fin','Duración (días)','Estado','Entregable','Fase','Predecesoras'],...tasks.filter(t=>area==='all'||t.area===area).map(t=>{const dates=taskDates(t);return [t.title,ScheduleElements.types[ScheduleElements.typeOf(t)].name,t.area,t.owner || owners[t.area],dateISO(dates.start),dateISO(dates.end-DAY_MS),ScheduleElements.isPoint(t)?0:(dates.end-dates.start)/DAY_MS,label(t.status),t.deliverable?'Sí':'No',tasks.find(item=>item.id===t.phaseId)?.title || '',(t.dependencies || []).map(dependency=>(tasks.find(item=>item.id===dependency.taskId)?.title || '')+(dependency.outcome?' ('+dependency.outcome+')':'')).join(', ')]})];const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));const link=document.createElement('a');link.href=url;link.download='orbita-plan-estrategico.csv';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Plan exportado')};$('#notification').onclick=()=>toast('Datos de ejemplo · Los cambios se guardan en este navegador.');render();
 
 const sidebarToggle = $('#sidebar-toggle');
 const compactScreen = window.matchMedia('(max-width: 1050px)');

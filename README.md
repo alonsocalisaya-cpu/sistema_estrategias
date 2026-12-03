@@ -4,6 +4,16 @@ El dashboard actual muestra el flujograma a la izquierda y el cronograma a la de
 
 ## Flujo Studio integrado
 
+### Edición del cronograma estratégico
+
+**Añadir elemento** permite crear actividades, hitos, decisiones, controles y fases. Las actividades tienen duración; hitos, decisiones y controles se representan en una fecha puntual. Las fases resumen las fechas y el avance de sus elementos, que deben pertenecer a la misma área. Las actividades anteriores conservan sus fechas y se interpretan como actividades aunque no tengan un tipo guardado.
+
+Activa **Editar cronograma** para abrir el panel con doble clic o el botón de lápiz de cada fila. Arrastra barras y marcadores para cambiar sus fechas; el asa del extremo derecho de una actividad cambia su duración. Arrastrar una fase desplaza sus elementos juntos. **Deshacer ajuste** revierte el último arrastre si el plan no ha cambiado después. Eliminar un elemento conserva sus hijos y retira sus dependencias; **Deshacer eliminación** permite recuperarlo mientras no haya otros cambios.
+
+El panel permite configurar responsable, estado, prioridad, fase, entregable y predecesoras. Las conexiones representan dependencias explícitas de fin a inicio; las decisiones permiten indicar una condición textual en cada conexión saliente. Se rechazan ciclos, dependencias incompatibles y fechas fuera del plan. No hay ejecución automática de ramas ni reprogramación en cascada: se avisa para que ajustes las fechas. El diagrama de Flujo Studio sigue siendo independiente del calendario.
+
+Los elementos se guardan en `orbita-tasks-v1` y la exportación CSV incluye tipos, fechas, fases y dependencias. `src/schedule/elements.js` concentra reglas y compatibilidad; `figures.js`, las figuras y conexiones; `editor.js`, el formulario; `interactions.js`, el arrastre y su reversión; `elements.css`, la presentación. Verificación: `node tests/schedule-elements.cjs` y `node test-project.cjs`.
+
 El espacio de edición incluye biblioteca por categorías plegables, estilos rápidos, minimapa y paneles que puedes ocultar. La barra Organizar permite alinear, distribuir e igualar tamaños. También puedes agrupar/desagrupar figuras y cambiar su orden visual. Copiar y pegar funcionan dentro del editor con Ctrl+C / Ctrl+V; Ctrl+G agrupa y Ctrl+Mayús+G desagrupa. Las flechas del teclado mueven la selección un píxel, o diez con Mayús. La cuadrícula y el ajuste se pueden desactivar.
 
 Los grupos se conservan en JSON. `arrangement.js` contiene las operaciones de alineación y copia; `editor/commands.js` gestiona acciones e historial; `editor/workspace.js` la barra y el navegador; `editor/editor.css` centraliza los estilos. Verificación: `node tests/editor-arrangement.test.mjs`.
@@ -16,13 +26,13 @@ Se propone una plantilla con las actividades de las tres áreas y validaciones i
 
 ### Conectores, carriles y biblioteca ampliada
 
-Los extremos blancos se pueden arrastrar hasta un punto concreto del borde: se guarda un anclaje proporcional que se mantiene al mover o redimensionar la figura. Hay doce puntos visibles de salida y una previsualización del anclaje de llegada. El inspector permite elegir lado y porcentaje dentro del lado. El modo Conectar también conserva el lugar elegido con cada clic.
+Las conexiones nuevas y los extremos que se arrastran encajan únicamente en los doce puntos visibles: tres por lado (25 %, 50 % y 75 %). La previsualización de llegada y la conexión final usan el mismo punto más cercano. Esto se aplica también al modo Conectar por clics. El inspector limita la posición a esos tres puntos. Los anclajes se conservan al mover o redimensionar figuras; los diagramas anteriores mantienen sus anclajes guardados hasta editar el extremo.
 
 El texto de las conexiones se puede arrastrar libremente, situar por porcentaje de recorrido y desplazar en X/Y. **Centrar texto** restablece su posición sin borrar la ruta. La posición sobre las curvas se calcula sobre su geometría. Los cruces entre segmentos rectos muestran un puente en una de las flechas; los extremos compartidos no generan puentes. Esto se conserva en la vista del dashboard y SVG. Los cruces con curvas no generan puentes.
 
 `curves.js` calcula curvas y muestras para etiquetas; `crossings.js` dibuja puentes sin modificar el modelo. Pruebas de anclajes, persistencia, validación, etiquetas y cruces: `node tests/connector-interaction.test.mjs`.
 
-Los codos calculados automáticamente no se convierten en puntos manuales al arrastrar. Una conexión automática muestra un único control morado para empezar a ajustar su recorrido; después se muestran únicamente sus puntos manuales. Mover extremos o etiquetas no añade controles. `waypoints.js` separa esos controles de la geometría derivada y elimina puntos repetidos o colineales redundantes, conservando los giros y retrocesos. La opción **Añadir punto de ajuste** permite agregar otro punto de forma explícita. Regresión: `node tests/waypoints.test.mjs`.
+Las conexiones ortogonales se editan por tramos: cada segmento tiene un control central y se mueve perpendicularmente, conservando sus extremos. Arrastrar el primer o último tramo mantiene la conexión con la figura. Mayús + arrastrar, doble clic en un control o **Añadir desvío** crea lados adicionales de forma intencional. Mover de nuevo ese tramo no acumula codos. Las líneas libres y curvas mantienen sus controles de puntos. `segments.js` contiene la transformación pura; `waypoints.js` simplifica redundancias. Pruebas: `node tests/segments.test.mjs` y `node tests/waypoints.test.mjs`.
 
 - Las flechas admiten ángulos rectos, líneas libres y curvas. Al seleccionar una conexión aparecen puntos morados para modificar su recorrido y extremos blancos para reconectar. El inspector permite añadir/quitar puntos, ajustar coordenadas X/Y, elegir puertos de entrada/salida, mover etiquetas, cambiar color, grosor, trazo y puntas. Restablecer recorrido recupera la ruta automática.
 - La biblioteca tiene 17 elementos, incluidos subprocesos, preparación, operación manual, espera, entrada/salida, conectores, anotaciones, varios documentos, carriles horizontales/verticales y secciones. Se pueden buscar figuras y cambiar el tipo desde el inspector.

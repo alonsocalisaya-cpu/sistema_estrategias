@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict';
-import { anchorAt, anchorPosition, connectionPath } from '../src/flow-studio/routing.js';
+import { anchorAt, anchorPosition, connectionPath, connectionAnchors, nearestAnchor } from '../src/flow-studio/routing.js';
 import { connectionRoutes } from '../src/flow-studio/crossings.js';
 import { validateModel } from '../src/flow-studio/model.js';
 import { curveGeometry } from '../src/flow-studio/curves.js';
 
 const node = (id,x,y) => ({id,type:'process',text:id,x,y,w:100,h:100,color:'#ffffff'});
 const a=node('a',0,0), b=node('b',300,0);
+const fixed=connectionAnchors();
+assert.equal(fixed.length,12);
+for (const side of ['top','right','bottom','left']) assert.equal(fixed.filter(anchor=>anchor.side===side).length,3);
+assert.deepEqual(nearestAnchor(b,{x:301,y:23}),{side:'left',fraction:.25,x:0,y:.25});
+for (const node of [a,{...b,w:330,h:40}]) {
+  for (const anchor of fixed) assert.deepEqual(nearestAnchor(node,anchorPosition(node,anchor)),anchor);
+  for(let x=-10;x<node.w+10;x+=11) for(let y=-10;y<node.h+10;y+=13) {
+    const pointer={x:node.x+x,y:node.y+y}, chosen=nearestAnchor(node,pointer), selected=anchorPosition(node,chosen);
+    assert(fixed.some(anchor=>anchor.x===chosen.x && anchor.y===chosen.y));
+    const distance=Math.hypot(selected.x-pointer.x,selected.y-pointer.y);
+    assert(fixed.every(anchor=>{const point=anchorPosition(node,anchor);return distance<=Math.hypot(point.x-pointer.x,point.y-pointer.y)+1e-9;}));
+  }
+}
 const anchor=anchorAt(b,{x:301,y:23});
 assert.deepEqual(anchor,{side:'left',x:0,y:.23});
 assert.deepEqual(anchorPosition(b,anchor),{x:300,y:23});

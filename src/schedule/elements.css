@@ -1,0 +1,41 @@
+.schedule-editor { width:min(720px,calc(100vw - 32px)); max-height:90vh; padding:0; border:1px solid #dce3ef; border-radius:18px; color:var(--ink); box-shadow:0 28px 90px #17254135; }
+.schedule-editor::backdrop { background:#16213c66; backdrop-filter:blur(3px); }
+.schedule-editor header { position:sticky; top:0; z-index:2; height:auto; padding:22px 26px; background:#fff; border-bottom:1px solid var(--line); }
+.schedule-editor header small { letter-spacing:1.6px; font-size:10px; color:var(--accent); }
+.schedule-editor h2 { margin:5px 0 0; font-size:24px; }
+.schedule-editor [data-close] { cursor:pointer; }
+.schedule-editor header button { border:0; border-radius:8px; background:#f1effa; color:var(--accent); width:36px; height:36px; font-size:24px; }
+.schedule-editor form { padding:24px 26px; display:grid; gap:17px; }
+.schedule-editor [hidden], .timeline-controls [hidden] { display:none; }
+.schedule-editor label { display:grid; gap:7px; font-size:13px; font-weight:600; color:#34445f; }
+.schedule-editor :is(input:not([type=checkbox]),select) { box-sizing:border-box; min-width:0; width:100%; height:42px; padding:8px 10px; border:1px solid #dce3ef; border-radius:8px; background:#fff; color:var(--ink); font:inherit; font-weight:400; }
+.schedule-editor input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; flex-shrink:0; }
+.schedule-editor :disabled { background:#f3f5fa; color:#6e7890; }
+.schedule-editor .schedule-check { display:flex; align-items:center; gap:9px; font-weight:400; }
+.schedule-editor fieldset { margin:0; border:1px solid #dce3ef; border-radius:10px; padding:14px; min-width:0; }
+.schedule-editor legend { font-size:13px; font-weight:600; padding:0 5px; }
+.schedule-help { color:var(--muted); font-size:12px; line-height:1.6; margin:0; }
+.schedule-dependencies { max-height:190px; overflow:auto; margin-top:12px; }
+.schedule-dependency-option { padding:9px 0; border-top:1px solid #edf0f6; display:grid; gap:8px; }
+.schedule-dependency-option small { margin-left:auto; color:var(--muted); font-size:11px; }
+.schedule-form-actions { display:flex; justify-content:flex-end; gap:10px; }
+.schedule-error { color:#b53d57; font-size:13px; margin:0; }
+.schedule-type-icon { font-style:normal; color:#7861bf; font-size:13px; }
+.schedule-row-edit { display:none; padding:2px 5px; border:0; border-radius:4px; background:#eeebff; color:var(--accent); cursor:pointer; margin-left:6px; }
+.schedule-editing .schedule-row-edit { display:inline-block; }
+.schedule-editing .schedule-element { cursor:grab; touch-action:none; }
+.schedule-editing .schedule-element:active { cursor:grabbing; }
+.schedule-marker > :first-child { stroke:#7455c2; stroke-width:1.5; fill:#e8e0ff; }
+.schedule-marker.marker-milestone > :first-child { fill:#7460c8; stroke:#5140bc; }
+.schedule-marker.marker-control > :first-child { fill:#d9f4eb; stroke:#24866c; }
+.project-bar .schedule-marker text { font-size:12px; font-weight:700; fill:#453577; pointer-events:none; }
+.schedule-phase path { fill:#58658e; stroke:#445079; }
+.project-bar .schedule-phase text { font-size:10px; fill:#445079; }
+.schedule-resize { fill:#5140bc; opacity:0; pointer-events:none; }
+.schedule-editing .schedule-resize { opacity:.7; pointer-events:all; cursor:ew-resize; }
+.schedule-dependency { stroke:#8d7fbd; stroke-dasharray:none; }
+.schedule-dependency-label { font-size:10px; fill:#68538d; paint-order:stroke; stroke:#fff; stroke-width:3; pointer-events:none; }
+#schedule-drag-status { color:var(--accent); font-weight:600; }
+.timeline-controls .button { padding:7px 10px; min-height:34px; font-size:12px; }
+#schedule-edit-toggle[aria-pressed=true] { color:#5140bc; border-color:#b8a8ef; background:#f2eeff; }
+@media(max-width:600px) { .schedule-editor .form-grid { grid-template-columns:1fr; } .schedule-editor form,.schedule-editor header { padding:18px; } }

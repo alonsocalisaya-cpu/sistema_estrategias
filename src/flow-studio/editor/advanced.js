@@ -121,9 +121,9 @@ duplicate = function () {
 const areasButton = document.createElement('button');
 areasButton.id = 'create-area-lanes'; areasButton.textContent = 'Separar por áreas'; areasButton.title = 'Crear carriles para Calidad, Digital y Marketing a partir de las actividades existentes'; areasButton.onclick = addAreaLanes;
 document.querySelector('nav>div:last-child').prepend(areasButton);
-document.querySelector('.tip').innerHTML = '<b>Conectores a tu medida</b><p>Selecciona una flecha. Arrastra sus puntos morados para cambiar la ruta y los extremos blancos para reconectarla. En Propiedades puedes añadir puntos y elegir el tipo de línea.</p>';
+document.querySelector('.tip').innerHTML = '<b>Conectores a tu medida</b><p>Selecciona una flecha y arrastra el control central de cada tramo para moverlo. Mayús + arrastrar o doble clic en el control añade un desvío. Los extremos blancos eligen el punto de conexión.</p>';
 $('#dialog p:nth-of-type(1)').textContent = 'Añade figuras y carriles desde la biblioteca. Los carriles separan áreas y se mueven junto con las actividades contenidas.';
-$('#dialog p:nth-of-type(2)').textContent = 'Selecciona una flecha y arrastra sus puntos morados para ajustar su recorrido. Arrastra un extremo blanco a otra figura para reconectarla. En Propiedades puedes elegir ángulos rectos, línea libre o curva, puntas, color y grosor.';
+$('#dialog p:nth-of-type(2)').textContent = 'Selecciona una flecha y desplaza cada tramo desde su control central. Mayús + arrastrar o doble clic en un control crea un desvío adicional. Arrastra un extremo blanco a otra figura para reconectarla. En Propiedades puedes elegir ángulos rectos, línea libre o curva, puntas, color y grosor.';
 $('#dialog p:nth-of-type(3)').textContent = 'Puedes mover la etiqueta de una conexión arrastrándola. Doble clic edita texto; Mayús + clic selecciona varias figuras. Espacio + arrastrar mueve el lienzo y Ctrl + rueda cambia el zoom. Deshacer y Rehacer conservan figuras, carriles y conectores.';
 $('#modehint').textContent = 'Conectores: puntos morados · Extremos: reconectar · Espacio: mover lienzo';
 

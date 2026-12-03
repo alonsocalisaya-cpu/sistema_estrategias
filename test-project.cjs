@@ -1,5 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const context=vm.createContext({document:{addEventListener(){}},console});
+vm.runInContext(fs.readFileSync('src/schedule/elements.js','utf8'),context);
 vm.runInContext(fs.readFileSync('project.js','utf8'),context);
 const run=source=>vm.runInContext(source,context);
 assert.equal(run('PLAN_DAYS'),243);

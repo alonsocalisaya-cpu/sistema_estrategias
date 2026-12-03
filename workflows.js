@@ -32,7 +32,7 @@ function deliveryTable(tasks) {
 
 function backlogCard(task) {
   const priority = priorityOf(task);
-  const owner = owners[task.area];
+  const owner = task.owner || owners[task.area];
   const due = taskDates(task).end - DAY_MS;
   return `
     <article class="backlog-item kanban-card" draggable="true" data-card="${task.id}">
@@ -42,7 +42,7 @@ function backlogCard(task) {
       </div>
       <span class="backlog-title">${safe(task.title)}</span>
       <div class="backlog-item-bottom">
-        <span class="owner-pill">${owner}</span>
+        <span class="owner-pill">${safe(owner)}</span>
         <time class="backlog-date" datetime="${dateISO(due)}">Entrega: ${deliveryDate.format(due)}</time>
         ${deliveryStatusControl(task)}
       </div>

@@ -2,6 +2,22 @@ import { curveGeometry } from './curves.js';
 import { simplifyPolyline } from './waypoints.js';
 export const PORTS = ['top', 'right', 'bottom', 'left'];
 export const ROUTING_STYLES = ['orthogonal', 'straight', 'curve'];
+export const ANCHOR_FRACTIONS = [.25, .5, .75];
+
+export function connectionAnchors() {
+  return PORTS.flatMap(side => ANCHOR_FRACTIONS.map(fraction => ({
+    side, fraction,
+    x: side === 'left' ? 0 : side === 'right' ? 1 : fraction,
+    y: side === 'top' ? 0 : side === 'bottom' ? 1 : fraction,
+  })));
+}
+
+export function nearestAnchor(node, point) {
+  return connectionAnchors().reduce((best, anchor) => {
+    const current = anchorPosition(node, anchor), previous = anchorPosition(node, best);
+    return Math.hypot(point.x-current.x,point.y-current.y) < Math.hypot(point.x-previous.x,point.y-previous.y) ? anchor : best;
+  });
+}
 
 export function portPosition(node, side) {
   return ({ top: { x: node.x + node.w / 2, y: node.y }, right: { x: node.x + node.w, y: node.y + node.h / 2 }, bottom: { x: node.x + node.w / 2, y: node.y + node.h }, left: { x: node.x, y: node.y + node.h / 2 } })[side];
