@@ -1,8 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="18" fill="#5140BC"/>
-  <circle cx="31" cy="33" r="13" fill="#DAD2FF"/>
-  <path d="M33 20a13 13 0 0 1 7 23 13 13 0 0 0-7-23Z" fill="#B5A4F0"/>
-  <ellipse cx="31" cy="33" rx="25" ry="8" transform="rotate(-32 31 33)" stroke="#8FE5DC" stroke-width="3"/>
-  <path d="m48 9 1.5 4.5L54 15l-4.5 1.5L48 21l-1.5-4.5L42 15l4.5-1.5L48 9Z" fill="white"/>
-  <circle cx="14" cy="48" r="2" fill="white"/>
+  <defs><linearGradient id="planet" x1="20" y1="13" x2="43" y2="48" gradientUnits="userSpaceOnUse"><stop stop-color="#C397FF"/><stop offset=".5" stop-color="#902EFF"/><stop offset="1" stop-color="#5700CC"/></linearGradient></defs>
+  <circle cx="31" cy="32" r="18" fill="url(#planet)"/>
+  <path d="M47 17c5-3 8-3 9-1 2 4-7 13-21 21S9 50 7 46c-1-2 1-5 5-9" stroke="#D5B5FF" stroke-width="2.5" stroke-linecap="round"/>
 </svg>

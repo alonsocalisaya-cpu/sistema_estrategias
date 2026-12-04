@@ -7,6 +7,7 @@ const priorityOf=t=>[1,2,3].includes(Number(t.priority))?Number(t.priority):t.st
 const backlogState=s=>({pending:'Por hacer',progress:'En curso',done:'Completado'})[s];
 function render(){renderSummary();renderProject();renderBacklog();updateFlowContext();}
 function deliveryStatusControl(task) {
+  if (ScheduleElements.isSummary(task,tasks)) return `<span>Resumen · ${taskProgress(task)}%</span>`;
   return `<select class="backlog-status ${task.status}" data-change-status="${task.id}" aria-label="Estado de ${safe(task.title)}">
     ${backlogStatuses.map(value => `<option value="${value}" ${value === task.status ? 'selected' : ''}>${backlogState(value)}</option>`).join('')}
   </select>`;
@@ -17,7 +18,7 @@ function deliveryTable(tasks) {
     const due = taskDates(task).end - DAY_MS;
     return `<tr>
       <td><span class="backlog-title">${safe(task.title)}</span></td>
-      <td><span class="area-chip ${classes[task.area]}">${task.area}</span></td>
+      <td><span class="area-chip ${classes[task.area]}" style="${window.ORBITA_PROJECT ? `border-color:${areaColor(task.area)};color:${areaColor(task.area)}` : ''}">${safe(task.area)}</span></td>
       <td>${deliveryStatusControl(task)}</td>
       <td><time datetime="${dateISO(due)}">${deliveryDate.format(due)}</time></td>
     </tr>`;
@@ -35,9 +36,9 @@ function backlogCard(task) {
   const owner = task.owner || owners[task.area];
   const due = taskDates(task).end - DAY_MS;
   return `
-    <article class="backlog-item kanban-card" draggable="true" data-card="${task.id}">
+    <article class="backlog-item kanban-card" draggable="${!ScheduleElements.isSummary(task,tasks)}" data-card="${task.id}">
       <div class="backlog-item-top">
-        <span class="area-chip ${classes[task.area]}">${task.area}</span>
+        <span class="area-chip ${classes[task.area]}" style="${window.ORBITA_PROJECT ? `border-color:${areaColor(task.area)};color:${areaColor(task.area)}` : ''}">${safe(task.area)}</span>
         <span class="priority-badge p${priority}">Prioridad ${priorityNames[priority].toLowerCase()}</span>
       </div>
       <span class="backlog-title">${safe(task.title)}</span>
@@ -57,8 +58,8 @@ function clearBacklog() {
   $('#backlog-search').focus();
 }
 
-function updateDeliveryStatus(task, nextStatus, fromSelect = false) {
-  if (!task?.deliverable || task.status === nextStatus) return;
+async function updateDeliveryStatus(task, nextStatus, fromSelect = false) {
+  if (!task?.deliverable || ScheduleElements.isSummary(task,tasks) || task.status === nextStatus) return;
   task.status = nextStatus;
   persist();
   render();

@@ -4,9 +4,9 @@
   const undo=document.createElement('button'); undo.type='button'; undo.className='button secondary'; undo.textContent='Deshacer ajuste'; undo.disabled=true;
   document.querySelector('.timeline-controls').append(undo);
   let previous=null, after=null;
-  undo.onclick=()=>{
+  undo.onclick=async ()=>{
     if (JSON.stringify(tasks)!==after) { undo.disabled=true; toast('El plan cambió después del ajuste. Edítalo desde su panel.'); return; }
-    try { localStorage.setItem('orbita-tasks-v1',JSON.stringify(previous)); tasks=previous; undo.disabled=true; render(); toast('Ajuste deshecho'); }
+    try { await saveSchedule(previous); tasks=previous; undo.disabled=true; render(); toast('Ajuste deshecho'); }
     catch { toast('No se pudo guardar el cambio.'); }
   };
   const message=document.createElement('span'); message.id='schedule-drag-status'; message.setAttribute('role','status'); document.querySelector('.project-note').append(message);
@@ -15,7 +15,7 @@
     if (!ScheduleEditor.editing || event.button!==0) return;
     const group=event.target.closest('.schedule-element'); if(!group) return;
     const task=tasks.find(task=>task.id===Number(group.dataset.task));
-    const children=ScheduleElements.typeOf(task)==='phase'?ScheduleElements.childrenOf(task,tasks):[];
+    const children=ScheduleElements.descendantsOf(task,tasks);
     const dates=taskDates(task);
     drag={id:task.id,group,startX:event.clientX,ppd:Number(group.dataset.ppd),dates,resize:!!event.target.closest('[data-resize]'),ids:children.length?children.map(child=>child.id):[task.id],delta:0,moved:false};
     gantt.setPointerCapture(event.pointerId);
@@ -37,19 +37,19 @@
     }
     message.textContent=drag.resize?`Fin: ${dateShort(drag.dates.end+drag.delta*DAY_MS-DAY_MS)}`:`Inicio: ${dateShort(drag.dates.start+drag.delta*DAY_MS)}`;
   });
-  gantt.addEventListener('pointerup',event=>{
+  gantt.addEventListener('pointerup',async event=>{
     if (!drag) return;
     const current=drag; drag=null; message.textContent='';
     if(gantt.hasPointerCapture(event.pointerId)) gantt.releasePointerCapture(event.pointerId);
     if(!current.moved || !current.delta) { if(current.moved)renderProject(); return; }
     try {
       const next=tasks.map(task=>{
-        if(!current.ids.includes(task.id)) return task;
+        if(!current.ids.includes(task.id) || ScheduleElements.isSummary(task,tasks)) return task;
         const dates=taskDates(task),start=current.resize?dates.start:dates.start+current.delta*DAY_MS,end=dates.end+current.delta*DAY_MS;
         return {...task,start:positionAt(start),duration:ScheduleElements.isPoint(task)?0:positionAt(end)-positionAt(start)};
       });
       for(const id of current.ids) ScheduleElements.assertValid(next.find(task=>task.id===id),next,(task,list)=>datesForSchedule(task,list),{start:PLAN_START,end:PLAN_END});
-      localStorage.setItem('orbita-tasks-v1',JSON.stringify(next));
+      await saveSchedule(next);
       previous=structuredClone(tasks); tasks=next; after=JSON.stringify(tasks); undo.disabled=false;
       render(); toast('Fechas actualizadas');
     } catch(error) { renderProject(); toast(error.message); }

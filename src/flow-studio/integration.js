@@ -5,7 +5,7 @@ const container = document.getElementById('flow-studio-preview');
 const dialog = document.getElementById('flow-studio-dialog');
 const frame = document.getElementById('flow-studio-frame');
 let saved = null, seed = null, fit = false;
-try { const stored = localStorage.getItem(STORAGE_KEY); if (stored) saved = validateModel(JSON.parse(stored)); }
+try { if(window.ORBITA_PROJECT) saved=validateModel(window.ORBITA_PROJECT.diagram); else { const stored = localStorage.getItem(STORAGE_KEY); if (stored) saved = validateModel(JSON.parse(stored)); } }
 catch { toast('No se pudo leer el diagrama guardado. Puedes importar una copia desde Flujo Studio.'); }
 
 function render() {
@@ -23,7 +23,7 @@ document.dispatchEvent(new Event('flow:request-context'));
 
 document.getElementById('flow-studio-edit').onclick = () => {
   dialog.showModal();
-  if (!frame.getAttribute('src')) frame.src = 'src/flow-studio/editor/index.html';
+  if (!frame.getAttribute('src')) frame.src = 'src/flow-studio/editor/index.html'+(window.ORBITA_PROJECT?'?project=1':'');
   else frame.contentWindow.postMessage({ type: 'orbita-flow:fit' }, location.origin);
 };
 document.getElementById('flow-studio-close').onclick = () => dialog.close();
@@ -43,7 +43,7 @@ window.addEventListener('message', event => {
   }
   if (event.data?.type === 'orbita-flow:ready') frame.contentWindow.postMessage({ type: 'orbita-flow:initialize', model: saved || seed }, location.origin);
   if (event.data?.type === 'orbita-flow:changed') {
-    try { saved = validateModel(event.data.model); render(); }
+    try { saved = validateModel(event.data.model); render(); if(window.ORBITA_PROJECT) queueDiagram(saved); }
     catch { toast('El editor devolvió un diagrama no válido.'); }
   }
 });
@@ -57,3 +57,14 @@ document.querySelectorAll('[data-flow-preview-size]').forEach(button => button.o
   });
   render();
 });
+
+let diagramQueue=Promise.resolve(), pendingDiagram=0, diagramError=false;
+function queueDiagram(model) {
+ const snapshot=JSON.stringify(model); pendingDiagram++;
+ diagramQueue=diagramQueue.catch(()=>{}).then(async()=>{
+  const response=await fetch('/api/projects/'+encodeURIComponent(window.ORBITA_PROJECT.project.id)+'/diagram',{method:'PUT',headers:{'Content-Type':'application/json'},body:snapshot});
+  if(!response.ok)throw Error('No se pudo guardar el flujograma.');
+  diagramError=false;
+ }).catch(error=>{diagramError=true;toast(error.message);}).finally(()=>{pendingDiagram--;});
+}
+window.addEventListener('beforeunload',event=>{if(pendingDiagram || diagramError){event.preventDefault();event.returnValue='';}});

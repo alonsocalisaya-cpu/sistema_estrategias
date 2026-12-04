@@ -74,6 +74,7 @@ function open(section) {
   form.elements.area.value = document.getElementById('area').value === 'all' ? 'Proyecto' : document.getElementById('area').value;
   updateSource();
   dialog.showModal();
+  window.OrbitaDateFields?.sync(dialog);
 }
 
 form.addEventListener('change', event => {

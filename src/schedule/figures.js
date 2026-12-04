@@ -1,5 +1,5 @@
 const ScheduleFigures = (() => {
-  function glyph(task, geometry, cy, progress) {
+  function glyph(task, geometry, cy, progress, summary = false) {
     const type = ScheduleElements.typeOf(task), x = geometry.x, width = geometry.width;
     if (ScheduleElements.isPoint(task)) {
       const shape = type === 'control'
@@ -8,7 +8,7 @@ const ScheduleFigures = (() => {
       const symbol = type === 'decision' ? '?' : type === 'control' ? '✓' : '';
       return `<g class="schedule-marker marker-${type}">${shape}<text x="${x}" y="${cy+4}" text-anchor="middle">${symbol}</text></g>`;
     }
-    if (type === 'phase') return `<g class="schedule-phase"><path d="M${x} ${cy+7}v-14h${width}v14l-7-7H${x+7}Z"/><text x="${x+8}" y="${cy-11}">${progress}%</text></g>`;
+    if (type === 'phase' || summary) return `<g class="schedule-phase"><path d="M${x} ${cy+7}v-14h${width}v14l-7-7H${x+7}Z"/><text x="${x+8}" y="${cy-11}">${progress}%</text></g>`;
     const clip = 'bar-'+task.id;
     return `<defs><clipPath id="${clip}"><rect x="${x}" y="${cy-9}" width="${width}" height="18" rx="3"/></clipPath></defs><rect x="${x}" y="${cy-9}" width="${width}" height="18" rx="3" class="project-bar-base"/><rect x="${x}" y="${cy-9}" width="${width*progress/100}" height="18" class="project-bar-fill" clip-path="url(#${clip})"/>${width>35?`<text x="${x+6}" y="${cy+3}" clip-path="url(#${clip})">${progress}%</text>`:''}<rect class="schedule-resize" data-resize="${task.id}" x="${x+Math.max(0,width-8)}" y="${cy-10}" width="8" height="20" rx="2"/>`;
   }

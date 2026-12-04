@@ -10,7 +10,7 @@ route = function (edge) {
 };
 const basePersist = persist;
 persist = function () {
-  basePersist();
+  if (!location.search) basePersist();
   window.parent.postMessage({ type: 'orbita-flow:changed', model }, location.origin);
 };
 download = function (data, mime, extension) {

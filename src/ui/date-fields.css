@@ -1,0 +1,22 @@
+.orbita-date-field { display:block; position:relative; width:100%; min-width:0; }
+.orbita-date-field input[type=text] { display:block; margin:0!important; padding-right:44px!important; font-variant-numeric:tabular-nums; }
+.orbita-date-field .orbita-date-trigger { display:grid; place-items:center; position:absolute; right:5px; top:50%; transform:translateY(-50%); width:32px; height:32px; min-height:0; padding:0; margin:0; border:0; border-radius:6px; background:transparent; color:#726294; cursor:pointer; line-height:1; }
+.orbita-date-field .orbita-date-trigger:hover { background:#f1edff; color:#5140bc; }
+.orbita-date-trigger:disabled { opacity:.4; cursor:default; }
+.orbita-calendar { position:fixed; inset:auto; margin:0; box-sizing:border-box; width:288px; padding:14px; border:1px solid #dce3ef; border-radius:14px; background:white; color:#172541; box-shadow:0 14px 50px #17254130; font:14px 'DM Sans',system-ui,sans-serif; z-index:1000; }
+.orbita-calendar[hidden] { display:none; }
+.orbita-calendar-header { display:grid; grid-template-columns:28px minmax(0,1fr) 28px; gap:5px; align-items:center; margin-bottom:12px; }
+.orbita-calendar-period { display:flex; gap:4px; min-width:0; }
+.orbita-calendar .orbita-calendar-period select.orbita-calendar-select { flex:1; min-width:0; width:auto; height:32px; min-height:0; margin:0; padding:3px 4px; border:1px solid #e2dced; border-radius:6px; background:#faf9fd; color:#34445f; font:12px 'DM Sans',system-ui,sans-serif; box-shadow:none; }
+.orbita-calendar .orbita-calendar-period select.orbita-calendar-year { flex:0 0 76px; }
+.orbita-calendar button { border:0; padding:0; border-radius:7px; background:#f5f3fc; color:#34445f; cursor:pointer; font:inherit; }
+.orbita-calendar-header button { width:30px; height:30px; font-size:24px; }
+.orbita-calendar-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; text-align:center; }
+.orbita-calendar-grid span { font-size:11px; color:#69758c; padding:3px 0; }
+.orbita-calendar-grid button { height:32px; background:white; }
+.orbita-calendar button:hover { background:#eeebff; }
+.orbita-calendar-grid [aria-pressed=true] { color:white; background:#5140bc; }
+.orbita-calendar button:disabled { opacity:.3; cursor:default; }
+.orbita-calendar button:focus-visible { outline:2px solid #8c75cf; outline-offset:1px; }
+.orbita-calendar-actions { display:flex; justify-content:space-between; border-top:1px solid #eeeaf5; margin-top:10px; padding-top:10px; }
+.orbita-calendar-actions button { padding:5px 10px; font-size:12px; }
